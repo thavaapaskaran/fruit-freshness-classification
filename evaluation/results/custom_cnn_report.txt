@@ -1,0 +1,12 @@
+               precision    recall  f1-score   support
+
+  freshapples     0.9700    0.9823    0.9761       395
+  freshbanana     1.0000    0.9921    0.9960       381
+ freshoranges     0.9599    0.9871    0.9733       388
+ rottenapples     0.9698    0.9634    0.9666       601
+ rottenbanana     0.9925    1.0000    0.9962       530
+rottenoranges     0.9744    0.9429    0.9584       403
+
+     accuracy                         0.9778      2698
+    macro avg     0.9778    0.9780    0.9778      2698
+ weighted avg     0.9778    0.9778    0.9777      2698
