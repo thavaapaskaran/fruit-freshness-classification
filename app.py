@@ -1,8 +1,10 @@
+
 import streamlit as st
 import tensorflow as tf
 import numpy as np
 from PIL import Image
 import os
+import time
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -78,6 +80,7 @@ st.sidebar.info(
 if page == "Dashboard Overview":
 
     st.title("🍎 Fruit Freshness Classification")
+
     st.write(
         "An AI-powered system for automated fruit quality "
         "inspection using deep learning."
@@ -190,70 +193,108 @@ elif page == "Fruit Classifier":
 
                 else:
 
-                    with st.spinner("Analyzing fruit image..."):
+                    try:
 
-                        model = load_model(model_path)
+                        with st.spinner("Analyzing fruit image..."):
 
-                        resized_image = image.resize((224, 224))
+                            model = load_model(model_path)
 
-                        image_array = np.array(resized_image)
-                        image_array = np.expand_dims(
-                            image_array, axis=0
+                            resized_image = image.resize((224, 224))
+
+                            image_array = np.array(resized_image)
+
+                            image_array = np.expand_dims(
+                                image_array,
+                                axis=0
+                            )
+
+                            # Measure model inference time
+                            start_time = time.perf_counter()
+
+                            predictions = model.predict(
+                                image_array,
+                                verbose=0
+                            )
+
+                            end_time = time.perf_counter()
+
+                            inference_time = (
+                                end_time - start_time
+                            ) * 1000
+
+                            predicted_index = np.argmax(
+                                predictions[0]
+                            )
+
+                            confidence = float(
+                                predictions[0][predicted_index]
+                            )
+
+                            predicted_class = CLASS_NAMES[
+                                predicted_index
+                            ]
+
+                            freshness = (
+                                "Fresh"
+                                if predicted_class.startswith("Fresh")
+                                else "Rotten"
+                            )
+
+                            fruit_type = predicted_class.split(
+                                " ", 1
+                            )[1]
+
+                        # Display classification results
+                        st.success("Classification completed!")
+
+                        st.subheader("Prediction Result")
+
+                        st.write(f"**Fruit Type:** {fruit_type}")
+                        st.write(f"**Freshness:** {freshness}")
+                        st.write(f"**Predicted Class:** {predicted_class}")
+
+                        # Display confidence and inference time
+                        metric1, metric2 = st.columns(2)
+
+                        metric1.metric(
+                            "Prediction Confidence",
+                            f"{confidence * 100:.2f}%"
                         )
 
-                        predictions = model.predict(
-                            image_array,
-                            verbose=0
+                        metric2.metric(
+                            "Inference Time",
+                            f"{inference_time:.2f} ms"
                         )
 
-                        predicted_index = np.argmax(
-                            predictions[0]
+                        if freshness == "Fresh":
+                            st.success(
+                                "The fruit is classified as FRESH."
+                            )
+                        else:
+                            st.error(
+                                "The fruit is classified as ROTTEN."
+                            )
+
+                        st.caption(
+                            "Inference time measures model prediction "
+                            "only. Model loading and image preparation "
+                            "are excluded."
                         )
 
-                        confidence = float(
-                            predictions[0][predicted_index]
+                        st.subheader("Class Probabilities")
+
+                        probability_data = {
+                            CLASS_NAMES[i]: float(predictions[0][i])
+                            for i in range(len(CLASS_NAMES))
+                        }
+
+                        st.bar_chart(probability_data)
+
+                    except Exception as e:
+
+                        st.error(
+                            f"An error occurred during classification: {e}"
                         )
-
-                        predicted_class = CLASS_NAMES[
-                            predicted_index
-                        ]
-
-                        freshness = (
-                            "Fresh"
-                            if predicted_class.startswith("Fresh")
-                            else "Rotten"
-                        )
-
-                        fruit_type = predicted_class.split(
-                            " ", 1
-                        )[1]
-
-                    st.success("Classification completed!")
-
-                    st.metric(
-                        "Prediction Confidence",
-                        f"{confidence * 100:.2f}%"
-                    )
-
-                    st.subheader("Prediction Result")
-
-                    st.write(f"**Fruit Type:** {fruit_type}")
-                    st.write(f"**Freshness:** {freshness}")
-                    st.write(f"**Predicted Class:** {predicted_class}")
-
-                    if freshness == "Fresh":
-                        st.success("The fruit is classified as FRESH.")
-                    else:
-                        st.error("The fruit is classified as ROTTEN.")
-
-                    st.subheader("Class Probabilities")
-
-                    probability_data = {
-                        CLASS_NAMES[i]: float(predictions[0][i])
-                        for i in range(len(CLASS_NAMES))
-                    }
-
-                    st.bar_chart(probability_data)
 
     else:
         st.info("Upload a fruit image to begin classification.")
